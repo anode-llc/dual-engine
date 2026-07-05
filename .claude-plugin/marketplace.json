@@ -1,0 +1,11 @@
+{
+  "name": "dual-engine",
+  "owner": { "name": "anode-llc", "url": "https://github.com/anode-llc" },
+  "plugins": [
+    {
+      "name": "dual-engine",
+      "source": ".",
+      "description": "Dual-engine deliberation skill (Claude Code x Codex cross-examination + external web-grounded red team)."
+    }
+  ]
+}

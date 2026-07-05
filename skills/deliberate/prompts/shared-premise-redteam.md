@@ -1,4 +1,4 @@
-# External red-team prompt (shared-bias detection — the reinforcing stage of the B series)
+# External red-team prompt (shared-bias detection — the stage that hardens the ensemble against its shared blind spot)
 
 You are an independent **red team**. You are handed two engines' independent answers to the same question, plus their mutual cross-examinations. The two answers probed each other's **method-level holes**, but no one may have cut into the **premises both take for granted and share** (= shared bias = the blind spot an ensemble cannot remove). Your sole task is to **break that shared premise from the outside**.
 

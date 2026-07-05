@@ -52,7 +52,7 @@ Each stage uses the instruction file shipped in `prompts/`. **Every engine write
    - Inputs = the question, independent answers X/Y, both cross-examinations, and the red-team refutation.
    - **Before running synthesis, verify completeness:** re-check the size and mtime of both independent-answer files against what was recorded in stage 1. If either changed, treat it as contamination, regenerate that independent answer from scratch with a fresh subagent, and only then proceed. (This is a mechanical guard against a real failure once caused by async subagent cross-talk.)
    - **Do not dissolve** (no mechanical averaging). Rewrite into a single answer built from claims that survived refutation. Neutralize home-team bias (steelman the side you do not adopt). Expose consensus laundering. **Downgrade confidence / widen the range / present an alternative estimate for any shared premise the red team broke.**
-   - Output = revised answer + unresolved-divergence list + catch log + rejection log (`B-final.md`).
+   - Output = revised answer + unresolved-divergence list + catch log + rejection log (`final-answer.md`).
 
 5. **Return to the human (the judge)**
    - Present the revised answer and the **unresolved-divergence list** to the user. The final call is theirs.

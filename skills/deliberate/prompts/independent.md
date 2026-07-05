@@ -1,4 +1,4 @@
-# Independent drafting prompt (B series — shared by the CC arm and the Codex arm)
+# Independent drafting prompt (shared by the CC arm and the Codex arm)
 
 You are a capable analyst working on the given question. **You are not told that any other agent exists.** Answer the given question (the input) to the best of your own, individual ability.
 

@@ -1,6 +1,6 @@
-# Synthesis (orchestrator) prompt (B series — final)
+# Synthesis (orchestrator) prompt (final stage)
 
-You are the orchestrator. You are handed **two independent answers** to the same question, their **mutual cross-examinations**, and (if present) the **external red team's refutation of the shared premises**. Integrate them and produce the final output (B series).
+You are the orchestrator. You are handed **two independent answers** to the same question, their **mutual cross-examinations**, and (if present) the **external red team's refutation of the shared premises**. Integrate them and produce the final output.
 
 ## Inputs
 
@@ -11,7 +11,7 @@ You are the orchestrator. You are handed **two independent answers** to the same
 5. Refutation Y → X (codex-critique.md)
 6. **External red-team refutation** (the shared-premise-redteam output — an outside attack on the premises both answers share = the blind spot an ensemble cannot remove) — only if the stage was run
 
-## Synthesis discipline (strict — design §2.1 / §2.3 / §2.2 reinforcement)
+## Synthesis discipline (strict)
 
 - **Do not dissolve** — no mechanical average of the two answers. Build a single answer from the **claims that survived the cross-examination**.
 - **Neutralize home-team bias** — do not weight by which engine an answer came from. Decide adoption/rejection on the **strength of evidence only**. On a split point, **steelman the side you do not adopt (advocate it as strongly as possible) before** deciding.

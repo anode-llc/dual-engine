@@ -103,7 +103,7 @@ The Codex arm runs with `--sandbox read-only` by default. Grounding for this too
 
 ## Output
 
-Each run produces artifacts under `./.dual-engine/runs/<timestamp-slug>/` in your project (gitignored by default). The final answer, `B-final.md`, is structured as:
+Each run produces artifacts under `./.dual-engine/runs/<timestamp-slug>/` in your project (gitignored by default). The final answer, `final-answer.md`, is structured as:
 
 ```
 ## Revised Answer

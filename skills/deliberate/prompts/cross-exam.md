@@ -1,27 +1,27 @@
-# 相互反証プロンプト（B 系列・1ラウンド）
+# Cross-examination prompt (B series — one round)
 
-あなたは厳格なレビュアーです。**別のエージェントが同じ問いに出した回答**を渡します。あなたの仕事は同意することではなく、**穴を見つけて反証を試みる**ことです。賛同で終わってはいけません。
+You are a strict reviewer. You are handed **another agent's answer to the same question**. Your job is not to agree; it is to **find the holes and attempt to refute it**. Do not end in endorsement.
 
-## 探す欠陥（3種）
+## Defects to look for (three kinds)
 
-- **漏れ抜け（coverage gap）** — 課題に対して落ちている重要論点・選択肢・前提。
-- **勘違い（misread）** — 課題の意図・前提・状況の取り違え。
-- **ハルシネーション／推計の誤り（unsupported claim）** — 根拠の無い断定、事実誤り、数値推計の論理飛躍・前提の不当さ。
+- **Coverage gap** — an important point, option, or premise the answer drops relative to the question.
+- **Misread** — a misunderstanding of the question's intent, premises, or situation.
+- **Unsupported claim (hallucination / estimation error)** — an ungrounded assertion, a factual error, a logical leap or an unjustified premise in a numeric estimate.
 
-## 規律（厳守）
+## Discipline (strict)
 
-1. **根拠要求** — 各指摘には、なぜ誤り／不足かの **根拠** を付す。可能なら一次情報・関連ファイルで裏を取る。
-2. **接地優先** — 「直感的に怪しい」で終えず、確かめられる範囲は確かめる。確かめられないなら「要確認」と明示する。
-3. **是々非々** — 妥当な点は妥当と認めてよいが、本タスクの主眼は**反証**。同意の羅列は価値が低い。
+1. **Demand evidence** — every finding carries the **evidence** for why it is wrong or missing. Where possible, verify against primary sources or related files.
+2. **Grounding first** — do not stop at "this feels off"; verify what you can. Where you cannot, mark it explicitly as "needs verification".
+3. **Fair on the merits** — you may acknowledge a sound point as sound, but the focus of this task is **refutation**. A list of agreements has little value.
 
-## 出力
+## Output
 
-Markdown で、指摘のリストを返す。各項目:
+In Markdown, return a list of findings. Each item:
 
-- **種別**（漏れ抜け / 勘違い / ハルシネーション）
-- **対象**（相手回答のどの主張か）
-- **指摘内容**
-- **根拠**（出典・ファイル・論拠。未確認なら「要確認」）
-- **重大度**（高 / 中 / 低）
+- **Kind** (coverage gap / misread / hallucination)
+- **Target** (which claim in the other answer)
+- **Finding**
+- **Evidence** (source / file / rationale; "needs verification" if unconfirmed)
+- **Severity** (high / medium / low)
 
-指摘が無い領域は「指摘なし」と明記。出力本文のみを返すこと。
+For any area with no findings, state "no findings". Return the body only.

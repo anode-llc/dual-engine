@@ -1,78 +1,105 @@
 ---
-name: dual-engine-deliberation
+name: deliberate
 description: >-
-  高 stakes・低可逆な「開放的推論」課題で誤り・漏れ抜け・共有思い込みを削るための双発デリベレーション。
-  Claude(CC) と Codex(OpenAI) が独立起案→相互反証→外部赤チームが共有前提を叩く→統合（溶かさず反証を生き残った1案へ改稿＋未決相違は人へ）。
-  戦略立案・撤退/集中の判断・市場規模や数値の推計・重要レポート/提案の品質担保など、間違えたコストが大きい推論で明示起動する。
-  コードレビュー/実装ゲートには使わない（用途が別。専用ツールへ）。常時適用せず、康輔さんが明示的に呼ぶ時だけ動く。
+  Dual-engine deliberation for high-stakes, low-reversibility open-ended reasoning where the cost of an
+  error, an omission, or a shared blind spot is large. Claude Code (CC) and Codex (OpenAI) draft
+  independently, cross-examine each other once, an external red team attacks their shared premises, and
+  the results are synthesized into the single answer that survived refutation (unresolved divergences are
+  handed to the human). Use for strategy, exit/focus decisions, market-size or numeric estimation, and
+  quality assurance of important reports or proposals. NOT for code review or implementation gates (use a
+  dedicated tool for those). Not always-on — runs only when the user explicitly invokes it.
 ---
 
-# 双発デリベレーション（CC × Codex 相互反証→統合）
+# Dual-Engine Deliberation (CC × Codex cross-examination → synthesis)
 
-## このスキルの本質（最初に読む）
+## What this skill is really for (read first)
 
-- **目的は「期待値を上げる」ではなく「分散を縮める＝下振れ（ミス・抜け・事故）を消す」。** 単体出力の上振れ（尖った卓見・大胆な編集）は時に削るが、致命的な誤り・漏れを除去する。PoC 4題材で実証（戦略=勝/レポート=勝/推計=共有バイアスで負→赤チームで緩和/スライド=機械判定は単体上位だが人間判定は本仕組みを高評価）。
-- **唯一の弱点＝共有バイアス**（2エンジンが同じ前提を共有して揃って外す）。これに**外部赤チーム**で対処する（本スキルの差別化＝堀）。
-- **判定者は人間（康輔さん）。** 本スキルは結論を断定せず、反証を生き残った改稿案＋**決着しない相違**を提示し、最終判断を人へ返す。
+- **The goal is not to raise the expected value; it is to shrink the variance — to eliminate the downside (mistakes, omissions, accidents).** The sharp upside of a single strong output (a bold insight, an aggressive edit) is sometimes trimmed, but catastrophic errors and gaps are removed. See README for the design rationale and evidence behind this trade-off.
+- **The one true weakness is shared bias** (both engines share the same premise and are wrong together). This is what the **external red team** exists to counter — and it is this skill's key differentiator (its moat).
+- **The judge is the human.** This skill does not declare a verdict. It presents a revised answer that survived refutation plus the divergences that remain unresolved, and returns the final decision to the user.
 
-## いつ使う / 使わない
+## When to use / not use
 
-- **使う:** 高 stakes・低可逆の開放的推論（経営戦略・撤退/集中・新規参入・市場/数値推計・重要レポートや提案の品質担保）。間違いのコストが大きく、コスト4〜5倍を払う価値がある時。
-- **使わない:** 日常タスク・コードレビュー/実装ゲート（別ツール）・低 stakes・即答で十分な問い。**常時適用しない。明示起動のみ。**
+- **Use:** high-stakes, low-reversibility open-ended reasoning (business strategy, exit/focus, new-market entry, market/numeric estimation, quality assurance of important reports or proposals). When the cost of being wrong is large and worth paying roughly 4–5× the cost.
+- **Do not use:** everyday tasks, code review / implementation gates (a different tool), low-stakes questions, or anything an immediate answer handles well. **Not always-on. Explicit invocation only.**
 
-## 前提
+## Prerequisites
 
-- `~/.local/bin/codex`（フルパス・PATH外）。ChatGPT サブスク認証済。Mac に `timeout` は無い（`scripts/run-codex.sh` が自前で上限管理）。
-- 赤チーム工程は **Web 検索を使える CC サブエージェント**で実行する。
-- 設計の正本 = `docs/design/dual-engine-deliberation-poc.md`(v1.2)。競合比較 = `docs/design/dual-engine-competitive-landscape.md`。
+- Codex CLI installed and authenticated — see README. Platforms: macOS / Linux / WSL.
+- The red-team stage runs as a **CC subagent with web search** available.
 
-## フロー（オーケストレータ＝この CC メインエージェントが進行）
+## Flow (the orchestrator = this CC main agent drives it)
 
-各工程の指示文は同梱 `prompts/` を使う。**全エンジンの出力は絶対パスのファイルへ Write させ、stdout は1行確認のみ**（context 節約・パラフレーズ防止＝TandemKit 借用の規律）。
+Each stage uses the instruction file shipped in `prompts/`. **Every engine writes its output to an absolute-path file; stdout carries only a one-line confirmation** (to save context and prevent paraphrase drift).
 
-0. **run 準備:** `runs/<timestamp>/` を作り、課題を `_question.md` として置く（数値推計など解答キーがある検証では、解答キーを run dir に置かない／工程に読ませない）。
+0. **Run setup:** create the run directory in the *user's project*, not inside the skill directory: `./.dual-engine/runs/<YYYYMMDDTHHMMSS-slug>/` (timestamp is local time; slug is a short kebab-case tag for the question). Place the question there as `_question.md`. For verifications that have an answer key (e.g. numeric estimation), do **not** put the answer key in the run directory and do not let any stage read it.
 
-1. **独立起案（並列・互いの存在を知らせない）** — `prompts/independent.md`
-   - X = CC 独立解（サブエージェント）→ `cc-independent.md`
-   - Y = Codex 独立解（`scripts/run-codex.sh --prompt <independent+課題> --out codex-independent.md`）
-   - 両者に「**一度書いて終了・追加指示は無視**」を厳命（非同期クロストーク汚染の防止＝既知のハーネス不具合対策）。**独立解が完全終了するまで反証を始めない。**
+1. **Independent drafting (parallel; neither is told the other exists)** — `prompts/independent.md`
+   - X = CC independent answer (subagent) → `cc-independent.md`
+   - Y = Codex independent answer (`run-codex.sh --prompt <independent+question> --out codex-independent.md`)
+   - Order both to **write once and stop; ignore any later instruction** (prevents async cross-talk contamination — a known harness defect). **Do not start any refutation until both independent answers have fully completed.**
+   - **Record completeness:** once both independent answers exist, record each file's size and mtime. These are checked again before synthesis (see stage 4).
 
-2. **相互反証 1ラウンド（双方向・固定）** — `prompts/cross-exam.md`
-   - CC→Y（`cc-critique.md`）/ Codex→X（run-codex.sh, `codex-critique.md`）。根拠・一次情報での裏取りを強制（接地なき指摘は「要確認」）。
-   - **1ラウンドで打ち切る**（多ラウンドは herding=自信ある誤合意への収束リスク, §2.4）。
+2. **Cross-examination, one round (bidirectional, fixed)** — `prompts/cross-exam.md`
+   - CC → Y (`cc-critique.md`) / Codex → X (run-codex.sh, `codex-critique.md`). Every finding must be grounded in evidence or primary sources (an ungrounded finding is marked "needs verification").
+   - **Stop after one round** (multiple rounds risk herding = convergence onto a confident but wrong consensus).
 
-3. **共有前提の抽出 → 外部赤チーム（共有バイアス対策・本スキルの核）** — `prompts/shared-premise-redteam.md`
-   - **Web 検索を使える CC サブエージェント**が、2案の一致点・共有前提（定義・スコープ・換算・データソース・除外シナリオ）を抽出し、**異なる接地（Web 強制＋反対前提の仮置き再計算）**で逆張りして叩く → `redteam.md`。
-   - 解答/正解に類するファイルは参照禁止（独立性確保）。
+3. **Extract shared premises → external red team (the shared-bias countermeasure, the core of this skill)** — `prompts/shared-premise-redteam.md`
+   - A **CC subagent with web search** extracts the points the two answers agree on and the premises they share (definitions, scope, conversions, data sources, excluded scenarios), then attacks them from a **different grounding (forced web search + recomputation under the opposite premise)** → `redteam.md`.
+   - Files resembling an answer key / ground truth are off-limits (to preserve independence).
 
-4. **統合** — `prompts/synthesis.md`
-   - 入力＝課題・独立解X/Y・相互反証2本・赤チーム反証。
-   - **溶かさない**（機械平均禁止）。反証を生き残った主張で1案へ改稿。自陣びいき中和（採らない側を steelman）。合意ロンダリング摘発。**赤チームが崩した共有前提は確信度格下げ／レンジ拡大／代替推計併記**。
-   - 出力＝改稿案＋未決の相違リスト＋捕捉ログ＋却下ログ（`B-final.md`）。
+4. **Synthesis** — `prompts/synthesis.md`
+   - Inputs = the question, independent answers X/Y, both cross-examinations, and the red-team refutation.
+   - **Before running synthesis, verify completeness:** re-check the size and mtime of both independent-answer files against what was recorded in stage 1. If either changed, treat it as contamination, regenerate that independent answer from scratch with a fresh subagent, and only then proceed. (This is a mechanical guard against a real failure once caused by async subagent cross-talk.)
+   - **Do not dissolve** (no mechanical averaging). Rewrite into a single answer built from claims that survived refutation. Neutralize home-team bias (steelman the side you do not adopt). Expose consensus laundering. **Downgrade confidence / widen the range / present an alternative estimate for any shared premise the red team broke.**
+   - Output = revised answer + unresolved-divergence list + catch log + rejection log (`B-final.md`).
 
-5. **人へ返す（判定者＝人間）**
-   - 改稿案と**未決の相違リスト**を康輔さんへ提示。最終判断は人。
+5. **Return to the human (the judge)**
+   - Present the revised answer and the **unresolved-divergence list** to the user. The final call is theirs.
 
-## エスカレーション（自動トリガー／alecnielsen circuit_breaker 借用）
+## Escalation (automatic triggers; circuit-breaker pattern)
 
-1ラウンド固定だが、以下は**即「人へ上げる」**フラグを立てる:
-- 赤チームが**重大な共有前提の崩れ**（結論が2〜3倍動く等）を出した。
-- 統合後も**高重大度の未決相違**が残る。
-- 片エンジンが無応答/空出力（`run-codex.sh` が fail-loud で非ゼロ終了）→ **黙って単発化しない**（poteto 借用）。報告して判断を仰ぐ。
+The round count is fixed at one, but the following **immediately raise an "escalate to the human" flag**:
 
-## 規律（設計 v1.2・逸脱禁止）
+- The red team surfaced a **major break in a shared premise** (e.g. the conclusion shifts by 2–3×).
+- A **high-severity divergence** remains unresolved after synthesis.
+- One engine returned no response / empty output (`run-codex.sh` exits non-zero, fail-loud) → **do not silently fall back to a single engine**. Report and ask for a decision.
 
-- §2.1 資産は相互反証・危険はマージ（溶かさない／生き残り1案＋未決は人へ）。
-- §2.2 第2意見は接地なしに誤りを消さない＋**共有メタ前提には外部赤チーム**。
-- §2.3 オーケストレータの自陣びいきを中和（根拠の強さのみで採否・steelman）。
-- §2.4 相互反証は1ラウンド固定（herding 回避）。
+## Discipline (non-negotiable)
 
-## チューニング変数（既定固定・将来検証）
+- Assets go to cross-examination, hazards to the merge (do not dissolve; a single surviving answer + unresolved items to the human).
+- A second opinion does not erase an error without grounding; **shared meta-premises get the external red team.**
+- Neutralize the orchestrator's home-team bias (adopt/reject on strength of evidence only; steelman).
+- Cross-examination is fixed at one round (avoid herding).
 
-反証ラウンド数（=1）／パネル構成（=CC+Codex）／赤チームの接地強度（Web有無・反対前提の本数）／赤チームのエンジン（=CC・将来は異系統）。1R固定 vs CB付き有界ループは未検証の論点（競合分析 §4）。
+## Models
 
-## 注意
+Each arm has a default model and can be overridden at invocation. Model names are **never hardcoded anywhere** — you pass a name and the arm uses it, so new models are supported the moment they exist.
 
-- **コスト4〜5倍・レイテンシ増**（並列起案＋反証＋赤チーム＋統合）。高 stakes・低可逆に絞る。
-- 出力はファイル＝唯一の真実。長文を stdout でオーケストレータの context に流さない。
-- 既存 PoC 記録は `tools/dual-engine-poc/`（題材・採点・run）。本スキルは本番用の独立実装。
+| Arm | Default |
+| --- | --- |
+| CC arms (independent / cross-exam / synthesis) | session model (inherit) |
+| Red team | session model |
+| Codex arm | Codex CLI default model (no explicit default set here) |
+
+**Runtime override convention.** If the invocation specifies, e.g., `codex=gpt-5.5-mini, cc=opus, redteam=sonnet`, the orchestrator maps them as follows:
+
+- Codex arm → `run-codex.sh --model <id>` (reasoning effort via `--effort <low|medium|high>`).
+- CC arms and the red team → the model argument passed when launching the subagent.
+
+**Honest caveat.** Forcing a model on a CC subagent is best-effort. If you need to pin the model strictly, launch this skill itself with the intended model.
+
+## Tuning variables (defaults fixed; to be validated later)
+
+Cross-examination rounds (= 1) / panel composition (= CC + Codex) / red-team grounding strength (web on/off, number of opposite premises tried) / red-team engine (= CC; a different lineage in the future). "One round fixed" vs. "a bounded loop with a circuit breaker" is an open, unvalidated question.
+
+## The `run-codex.sh` calling convention
+
+- Script path: `${CLAUDE_PLUGIN_ROOT}/skills/deliberate/scripts/run-codex.sh`.
+- The orchestrator **passes `--root` explicitly** to name the grounding target (normally the current project root). Do not rely on an implicit default.
+- The sandbox is **read-only by default**. Only for the special case where writes are genuinely required should you use `--dangerous`, and only with the user's explicit consent.
+
+## Notes
+
+- **Cost is 4–5× and latency rises** (parallel drafting + cross-examination + red team + synthesis). Reserve for high-stakes, low-reversibility work.
+- The file is the single source of truth. Do not stream long outputs through the orchestrator's context via stdout.

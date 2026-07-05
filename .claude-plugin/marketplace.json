@@ -1,5 +1,6 @@
 {
   "name": "dual-engine",
+  "description": "Marketplace for the dual-engine deliberation plugin: cross-engine drafting, mutual cross-examination, and an external web-grounded red team for high-stakes reasoning.",
   "owner": { "name": "anode-llc", "url": "https://github.com/anode-llc" },
   "plugins": [
     {

@@ -1,7 +1,7 @@
 {
   "name": "dual-engine",
   "description": "Dual-engine deliberation: Claude Code and Codex draft independently, cross-examine each other, an external web-grounded red team attacks shared premises, then a synthesis step produces a single revised answer plus unresolved divergences.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": { "name": "anode-llc", "url": "https://github.com/anode-llc" },
   "homepage": "https://github.com/anode-llc/dual-engine",
   "repository": "https://github.com/anode-llc/dual-engine",

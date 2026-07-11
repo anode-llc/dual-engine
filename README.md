@@ -103,7 +103,7 @@ The Codex arm runs with `--sandbox read-only` by default. Grounding for this too
 
 ## Output
 
-Each run produces artifacts under `./.dual-engine/runs/<timestamp-slug>/` in your project (gitignored by default). The final answer, `final-answer.md`, is structured as:
+Each run produces artifacts under `.dual-engine/runs/<timestamp-slug>/` at your **project root** (gitignored by default). The location is resolved mechanically by `scripts/new-run.sh`, so it is the same on every run regardless of the working directory the session happens to be in: an explicit `--runs-root` flag wins, then the `DUAL_ENGINE_RUNS_DIR` environment variable (set this to pin all runs to one fixed archive across projects), then the git toplevel of the current directory, then `$PWD` as a last resort outside git repositories. The final answer, `final-answer.md`, is structured as:
 
 ```
 ## Revised Answer

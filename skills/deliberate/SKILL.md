@@ -32,7 +32,13 @@ description: >-
 
 Each stage uses the instruction file shipped in `prompts/`. **Every engine writes its output to an absolute-path file; stdout carries only a one-line confirmation** (to save context and prevent paraphrase drift).
 
-0. **Run setup:** create the run directory in the *user's project*, not inside the skill directory: `./.dual-engine/runs/<YYYYMMDDTHHMMSS-slug>/` (timestamp is local time; slug is a short kebab-case tag for the question). Place the question there as `_question.md`. For verifications that have an answer key (e.g. numeric estimation), do **not** put the answer key in the run directory and do not let any stage read it.
+0. **Run setup:** create the run directory with the setup script — **never construct the path by hand**:
+
+   ```
+   RUN_DIR=$("${CLAUDE_PLUGIN_ROOT}/skills/deliberate/scripts/new-run.sh" --slug <short-kebab-slug>)
+   ```
+
+   The script resolves the location deterministically (`--runs-root` flag > `DUAL_ENGINE_RUNS_DIR` env var > `<git toplevel>/.dual-engine/runs` > `$PWD/.dual-engine/runs`), creates `<runs-root>/<YYYYMMDDTHHMMSS>-<slug>/`, and prints the absolute path — use that printed path as `RUN_DIR` for **every** stage output below. The slug is a short kebab-case tag for the question. Place the question in `RUN_DIR` as `_question.md`. For verifications that have an answer key (e.g. numeric estimation), do **not** put the answer key in the run directory and do not let any stage read it.
 
 1. **Independent drafting (parallel; neither is told the other exists)** — `prompts/independent.md`
    - X = CC independent answer (subagent) → `cc-independent.md`
@@ -92,6 +98,13 @@ Each arm has a default model and can be overridden at invocation. Model names ar
 ## Tuning variables (defaults fixed; to be validated later)
 
 Cross-examination rounds (= 1) / panel composition (= CC + Codex) / red-team grounding strength (web on/off, number of opposite premises tried) / red-team engine (= CC; a different lineage in the future). "One round fixed" vs. "a bounded loop with a circuit breaker" is an open, unvalidated question.
+
+## The `new-run.sh` calling convention
+
+- Script path: `${CLAUDE_PLUGIN_ROOT}/skills/deliberate/scripts/new-run.sh`.
+- Always create the run directory through this script (stage 0). It is the single mechanism that decides where artifacts go; hand-built paths reintroduce the historical drift where runs landed in whatever the working directory happened to be (or inside the skill installation itself — the script refuses that location).
+- Resolution order: `--runs-root` flag > `DUAL_ENGINE_RUNS_DIR` env var > `<git toplevel>/.dual-engine/runs` > `$PWD/.dual-engine/runs`. To pin all runs to one fixed archive regardless of project, set `DUAL_ENGINE_RUNS_DIR` in the environment.
+- On first creation of a runs root it drops an ignore-all `.gitignore` inside; delete that file if you want run artifacts under version control.
 
 ## The `run-codex.sh` calling convention
 
